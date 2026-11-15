@@ -17,7 +17,7 @@ proxy-groups:
   - name: 'Запломбировано'
     type: select
     proxies: [REJECT, DIRECT]
-    icon: "https://www.svgrepo.com/show/300290/sign-roadblock.svg"
+    icon: "https://www.svgrepo.com/show/280566/barrier.svg"
 
   - name: 'Pinned Proxy'
     type: select
