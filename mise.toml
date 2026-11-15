@@ -73,16 +73,18 @@ depends = ["test:mix-direct"]
 run = "diff -u tests/fixtures/expected/config-cell.yml tests/fixtures/output/config-cell.yml"
 
 [tasks."test:verify-schema"]
-description = "Assert golem-ai schema: no golem leak into cell/nas layers, Pinned Proxy on vpnd-io-*, empty tunnels, all rule targets exist"
+description = "Assert golem schema: golem proxies (dialer-proxy) only in uni with an existing entry group, no leak into cell/nas layers, Pinned Proxy on vpnd-io-*, empty proxies/tunnels, all rule targets exist"
 depends = ["test:mix-direct"]
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
 base=tests/fixtures/input/cfg.mih.uni.yml
-uuid=$(yq eval '.proxy-providers.golem-ai.payload[0].uuid' "$base")
-path=$(yq eval '.proxy-providers.golem-ai.payload[0].ws-opts.path' "$base")
+uuid=$(yq eval '.proxies[] | select(has("dialer-proxy")) | .uuid' "$base" | head -1)
+path=$(yq eval '.proxies[] | select(has("dialer-proxy")) | .ws-opts.path' "$base" | head -1)
 [ -n "$uuid" ] && [ "$uuid" != "null" ] && [ -n "$path" ] && [ "$path" != "null" ] \\
-  || { echo "[verify-schema] golem node missing in uni base" >&2; exit 1; }
+  || { echo "[verify-schema] golem node (proxies with dialer-proxy) missing in uni base" >&2; exit 1; }
+orphan=$(yq eval '[.proxy-groups[].name] as $g | .proxies[] | select(has("dialer-proxy")) | select(([.dialer-proxy] - $g) | length > 0) | .name' "$base")
+[ -z "$orphan" ] || { echo "[verify-schema] uni: dialer-proxy group missing for: $orphan" >&2; exit 1; }
 for flavor in cell nas; do
   for dir in expected output; do
     f=tests/fixtures/$dir/config-$flavor.yml
@@ -94,6 +96,8 @@ for flavor in cell nas; do
       || { echo "[verify-schema] $f: Pinned Proxy use is '$use'" >&2; exit 1; }
     [ "$(yq eval '.tunnels | length' "$f")" = "0" ] \\
       || { echo "[verify-schema] $f: tunnels must be empty" >&2; exit 1; }
+    [ "$(yq eval '.proxies | length' "$f")" = "0" ] \\
+      || { echo "[verify-schema] $f: proxies must be empty" >&2; exit 1; }
     targets=$(yq eval '.rules[] | sub(",(no-resolve|src)$"; "") | sub("^.*,"; "")' "$f" | sort -u)
     known=$(yq eval '.proxy-groups[].name' "$f"; printf '%s\\n' DIRECT REJECT REJECT-DROP PASS COMPATIBLE)
     missing=$(comm -23 <(printf '%s\\n' "$targets") <(printf '%s\\n' "$known" | sort -u))

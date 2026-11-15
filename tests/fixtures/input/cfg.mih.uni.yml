@@ -80,6 +80,25 @@ dns:
     - +.time.windows.com
     - +.3gppnetwork.org
 
+# --- СТАТИЧЕСКИЕ ПРОКСИ (golem, замаскирован) ---
+proxies:
+  - name: "golem-ws"
+    type: vless
+    server: golem.example.invalid
+    port: 443
+    uuid: 00000000-0000-0000-0000-000000000000
+    network: ws
+    tls: true
+    udp: false
+    servername: golem.example.invalid
+    alpn: [http/1.1]
+    client-fingerprint: chrome
+    ws-opts:
+      path: /GOLEM-SECRET-PATH
+      headers: { Host: golem.example.invalid }
+    ip-version: ipv4
+    dialer-proxy: "Golem Entry"
+
 # --- ДИНАМИЧЕСКИЙ ИСТОЧНИК ПРОКСИ ПРОВАЙДЕРА ---
 proxy-providers:
   vpnd-io-ws:
@@ -109,25 +128,6 @@ proxy-providers:
       enable: true
       url: https://cp.cloudflare.com/generate_204
       interval: 300
-
-  golem-ai:
-    type: inline
-    payload:
-      - name: "golem"
-        type: vless
-        server: golem.example.invalid
-        port: 443
-        uuid: 00000000-0000-0000-0000-000000000000
-        network: ws
-        tls: true
-        udp: false
-        servername: golem.example.invalid
-        alpn: [http/1.1]
-        client-fingerprint: chrome
-        ws-opts:
-          path: /GOLEM-SECRET-PATH
-          headers: { Host: golem.example.invalid }
-        ip-version: ipv4
 
 # Источники гео-баз рунета
 geox-url:
@@ -160,9 +160,18 @@ proxy-groups:
     proxies: [REJECT, DIRECT]
     icon: "https://www.svgrepo.com/show/280566/barrier.svg"
 
+  # Входной узел chain proxy: golem достижим только через vpnd.io (обход DPI)
+  - name: 'Golem Entry'
+    type: url-test
+    use: [vpnd-io-ws]
+    url: 'https://cp.cloudflare.com/generate_204'
+    interval: 300
+    tolerance: 300
+    icon: "https://www.svgrepo.com/show/48544/chain-links-symbol-with-plus-signs-in-a-circle.svg"
+
   - name: 'Pinned Proxy'
     type: select
-    use: [golem-ai]
+    proxies: ['golem-ws']
     icon: "https://www.svgrepo.com/show/306500/openai.svg"
 
   - name: 'Развлечения и Контроль'

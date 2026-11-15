@@ -71,6 +71,8 @@ dns:
     - +.ntp.org
     - +.time.windows.com
     - +.3gppnetwork.org
+# --- СТАТИЧЕСКИЕ ПРОКСИ (golem, замаскирован) ---
+proxies: []
 # --- ДИНАМИЧЕСКИЙ ИСТОЧНИК ПРОКСИ ПРОВАЙДЕРА ---
 proxy-providers:
   vpnd-io-ws:
@@ -99,11 +101,6 @@ proxy-providers:
       enable: true
       url: https://cp.cloudflare.com/generate_204
       interval: 300
-  golem-ai:
-    type: inline
-    payload:
-      - name: unused
-        type: direct
 # Источники гео-баз рунета
 geox-url:
   geosite: "https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/geosite.dat"
@@ -349,7 +346,8 @@ rules:
   - GEOSITE,apple,Остальной трафик
   - GEOSITE,github,Остальной трафик
   - MATCH,Остальной трафик
-# golem есть только в uni: слой подменяет узел безобидным direct и обнуляет tunnels
+# golem есть только в uni: слой обнуляет tunnels и статические proxies (их dialer-proxy
+# ссылается на группу Golem Entry, которой в слое нет)
 tunnels: []
 allow-lan: false
 external-controller: 0.0.0.0:9090 # нужен только для успешных тестов в репозитории, в реальной жизни - удалить

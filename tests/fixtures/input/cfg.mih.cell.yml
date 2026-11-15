@@ -4,14 +4,10 @@ external-controller: 0.0.0.0:9090 # нужен только для успешн�
 authentication:
   - test_cell_user:test_cell_passord
 
-# golem есть только в uni: слой подменяет узел безобидным direct и обнуляет tunnels
+# golem есть только в uni: слой обнуляет tunnels и статические proxies (их dialer-proxy
+# ссылается на группу Golem Entry, которой в слое нет)
 tunnels: []
-proxy-providers:
-  golem-ai:
-    type: inline
-    payload:
-      - name: unused
-        type: direct
+proxies: []
 
 proxy-groups:
   - name: 'Запломбировано'
