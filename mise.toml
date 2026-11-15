@@ -98,6 +98,11 @@ for flavor in cell nas; do
       || { echo "[verify-schema] $f: tunnels must be empty" >&2; exit 1; }
     [ "$(yq eval '.proxies | length' "$f")" = "0" ] \\
       || { echo "[verify-schema] $f: proxies must be empty" >&2; exit 1; }
+    # защита от штормов SYN при health-check (tcp-concurrent) и от потери DNS при блокировке DoH/DoT
+    [ "$(yq eval '.tcp-concurrent' "$f")" = "false" ] \\
+      || { echo "[verify-schema] $f: tcp-concurrent must be false" >&2; exit 1; }
+    [ "$(yq eval '.dns.nameserver[] | select(. == "tls://77.88.8.8" or . == "77.88.8.8")' "$f" | wc -l | tr -d ' ')" = "2" ] \\
+      || { echo "[verify-schema] $f: dns.nameserver must keep the non-DoH fallback (tls://77.88.8.8, 77.88.8.8)" >&2; exit 1; }
     targets=$(yq eval '.rules[] | sub(",(no-resolve|src)$"; "") | sub("^.*,"; "")' "$f" | sort -u)
     known=$(yq eval '.proxy-groups[].name' "$f"; printf '%s\\n' DIRECT REJECT REJECT-DROP PASS COMPATIBLE)
     missing=$(comm -23 <(printf '%s\\n' "$targets") <(printf '%s\\n' "$known" | sort -u))

@@ -1,7 +1,9 @@
 log-level: info
 mode: rule
 mixed-port: 7897
-tcp-concurrent: true
+# false: true даёт ~17 SYN на запрос к ноде (по числу A-записей хоста) и окно потери новых TCP
+# на хосте при health-check сотен нод; false даёт 1 SYN на запрос (замер в clash-cfg, v1.19.33).
+tcp-concurrent: false
 unified-delay: true
 geo-auto-update: true
 geo-update-interval: 168
@@ -40,17 +42,23 @@ dns:
   # DoH/DoT вместо plain-UDP: защита от перехвата и подмены DNS на этом канале.
   # Мёртвые адреса нод резолвером не лечатся: лечится выбором ноды/health-check.
   proxy-server-nameserver:
-    - https://cloudflare-dns.com/dns-query
-    - https://dns.google/dns-query
+    - 8.8.8.8
     - tls://223.5.5.5
     - tls://223.6.6.6
     - 77.88.8.8
+    - https://dns.google/dns-query
+    - https://cloudflare-dns.com/dns-query
   nameserver:
     - https://cloudflare-dns.com/dns-query
     - https://doh.opendns.com/dns-query
     - https://dns.google/dns-query
     - https://doh.pub/dns-query
     - https://dns.alidns.com/dns-query
+    # Запасной транспорт на случай блокировки DoH/DoT к внешним резолверам: без него при блокировке
+    # 443 к DoH-хостам DNS ядра не отвечает совсем (замер B3 в clash-cfg, mihomo v1.19.33).
+    # Список опрашивается как гонка: выигрывает первый ответ, даже пустой (NXDOMAIN).
+    - tls://77.88.8.8
+    - 77.88.8.8
   nameserver-policy:
     # '+.lan': 192.168.2.1 # cisco блокирует UDP
     # '+.local': 192.168.2.1
@@ -60,6 +68,7 @@ dns:
     '+.brawlstarsgame.com': https://dns.google/dns-query
   fake-ip-filter-mode: blacklist
   fake-ip-filter:
+    - +.vpnd.io
     - +.lan
     - +.local
     - localhost

@@ -53,7 +53,7 @@ geo-update-interval: 168
 geodata-mode: true
 geodata-loader: memconservative
 geosite-matcher: succinct
-tcp-concurrent: true
+tcp-concurrent: false
 find-process-mode: strict
 sniffing: true
 etag-support: true
