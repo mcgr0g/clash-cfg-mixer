@@ -33,22 +33,6 @@ for layer_path in "$INPUT_DIR"/cfg.mih.*.yml; do
 
     tmp_file="/tmp/config-$flavor.tmp"
     if yq eval-all 'select(fileIndex == 0) * select(fileIndex == 1)' "$BASE_FILE" "$layer_path" > "$tmp_file"; then
-        # golem-узел живёт только в базе (top-level proxies с dialer-proxy): если его uuid или
-        # путь ws попал в слой, слой не обнулил proxies. Для слоя, который golem добавляет
-        # намеренно: ALLOW_GOLEM_<FLAVOR>=1.
-        allow_var="ALLOW_GOLEM_$(echo "$flavor" | tr '[:lower:]' '[:upper:]')"
-        leak=$(yq eval '.proxies[] | select(has("dialer-proxy")) | .uuid, .ws-opts.path, .xhttp-opts.path' "$BASE_FILE" | grep -v '^null$' | sort -u)
-        leaked=0
-        if [ "${!allow_var}" != "1" ] && [ -n "$leak" ]; then
-            while IFS= read -r secret; do
-                grep -qF -- "$secret" "$tmp_file" && leaked=1
-            done <<< "$leak"
-        fi
-        if [ "$leaked" = "1" ]; then
-            echo "[mixer] ERROR: golem uuid/path leaked into config-$flavor.yml (layer must set proxies: []). Skipping." >&2
-            rm -f "$tmp_file"
-            continue
-        fi
         mv "$tmp_file" "$output_file"
         echo "[mixer] Successfully compiled: config-$flavor.yml"
         host_var="PROXY_$(echo "$flavor" | tr '[:lower:]' '[:upper:]')_HOST"

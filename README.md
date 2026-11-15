@@ -26,7 +26,7 @@ Other layers (`cell`, `nas`) must **not** inherit the node. `yq` deep-merges map
 * set `proxies: []` (drops the golem nodes and their credentials);
 * set `tunnels: []`.
 
-Safety nets: `mix.sh` refuses to write a layer if the uuid or ws/xhttp path of any base `proxies` entry with `dialer-proxy` is found in the merged result (opt out for a layer that intentionally ships golem with `ALLOW_GOLEM_<FLAVOR>=1`), and `mise run test` runs `test:verify-schema` over the fixtures (golem node and its entry group exist in the base, layers have empty `proxies`/`tunnels`, no golem secrets leak). Fixtures use masked values (`golem.example.invalid`, zero uuid).
+Leak checks live in the tests, not in `mix.sh`: `mise run test` runs `test:verify-schema` over the fixtures (golem node and its entry group exist in the base, layers have empty `proxies`/`tunnels`, no golem secrets leak, `tcp-concurrent: false` and the non-DoH DNS fallback survive the merge). Real-config checks (`mihomo -t` of every layer, golem leak count, live run) are in `docker/golem/run-test.sh` of the `clash-cfg` repository. Fixtures use masked values (`golem.example.invalid`, zero uuid).
 
 ## Quick Start Configuration
 
