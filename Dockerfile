@@ -1,7 +1,7 @@
 FROM mikefarah/yq:4.54.1 AS yq-source
 FROM almir/webhook:2.8.3 AS webhook-source
 
-FROM ghcr.io/linuxserver/baseimage-alpine:3.24
+FROM ghcr.io/linuxserver/baseimage-alpine:3.25
 
 RUN apk add --no-cache curl bash
 
